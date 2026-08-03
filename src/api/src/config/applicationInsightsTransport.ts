@@ -3,6 +3,8 @@ import { SeverityLevel, TraceTelemetry } from "applicationinsights/out/Declarati
 import Transport, { TransportStreamOptions } from "winston-transport";
 import { LogEntry } from "winston";
 import { LogLevel } from "./observability";
+import appInsights from "applicationinsights";
+import winston from "winston";
 
 export interface ApplicationInsightsTransportOptions extends TransportStreamOptions {
     client: TelemetryClient
@@ -30,17 +32,32 @@ export class ApplicationInsightsTransport extends Transport {
 
 const convertToSeverity = (level: LogLevel | string): SeverityLevel => {
     switch (level) {
-    case LogLevel.Debug:
-        return SeverityLevel.Verbose;
-    case LogLevel.Verbose:
-        return SeverityLevel.Verbose;
-    case LogLevel.Error:
-        return SeverityLevel.Error;
-    case LogLevel.Warning:
-        return SeverityLevel.Warning;
-    case LogLevel.Information:
-        return SeverityLevel.Information;
-    default:
-        return SeverityLevel.Verbose;
+        case LogLevel.Debug:
+            return SeverityLevel.Verbose;
+        case LogLevel.Verbose:
+            return SeverityLevel.Verbose;
+        case LogLevel.Error:
+            return SeverityLevel.Error;
+        case LogLevel.Warning:
+            return SeverityLevel.Warning;
+        case LogLevel.Information:
+            return SeverityLevel.Information;
+        default:
+            return SeverityLevel.Verbose;
     }
 };
+
+appInsights.setup(process.env.APPLICATIONINSIGHTS_CONNECTION_STRING!)
+    .setAutoCollectConsole(true)
+    .setSendLiveMetrics(true)
+    .start();
+
+const client = appInsights.defaultClient;
+
+const logger = winston.createLogger({
+    transports: [
+        new ApplicationInsightsTransport({ client })
+    ]
+})
+
+logger.info("API started successfully");
